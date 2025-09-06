@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Faculty Attendance System</title>
+  <link rel="stylesheet" href="faculty.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Faculty Attendance Panel -->
+    <section class="card">
+      <h2>Faculty Attendance Panel</h2>
+      <p>Upload Student Attendance Excel File (<code>.xlsx</code>):
+        <input type="file" accept=".xlsx" id="studentFile" />
+      </p>
+
+      <h3>Attendance Monitoring</h3>
+      <table id="monitorTable">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Roll Number</th>
+            <th>Email</th>
+            <th>Attendance %</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <button id="auto-alert-btn" class="btn">Auto Alert</button>
+    </section>
+
+    <!-- Mark Attendance -->
+    <section class="card">
+      <h2>Mark Attendance</h2>
+      <form id="attendanceForm">
+        <table id="markAttendanceTable">
+          <thead>
+            <tr>
+              <th>Student Name</th>
+              <th>Present</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <button type="submit" class="btn">Submit Attendance</button>
+      </form>
+    </section>
+
+    <!-- OD Form Approvals -->
+    <section class="card od-form">
+      <h2>OD Form Approvals</h2>
+      <div id="od-requests">
+        <p>No OD Requests loaded yet.</p>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    let studentsGlobal = [];
+
+    document.getElementById('studentFile').addEventListener('change', handleFileUpload);
+
+    function handleFileUpload(e) {
+      const file = e.target.files[0];
+      const reader = new FileReader();
+
+      reader.onload = function (e) {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const sheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+        const students = XLSX.utils.sheet_to_json(sheet);
+
+        studentsGlobal = students;
+        populateMonitoringTable(students);
+        populateMarkAttendanceTable(students);
+      };
+
+      reader.readAsArrayBuffer(file);
+    }
+
+    function populateMonitoringTable(students) {
+      const tbody = document.querySelector('#monitorTable tbody');
+      tbody.innerHTML = '';
+
+      students.forEach(student => {
+        const percentage = parseInt(student["Attendance %"]);
+        const status = percentage < 75 ? "<span style='color:red;font-weight:bold;'>Low Attendance</span>" : "-";
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${student.Name}</td>
+          <td>${student["Roll Number"]}</td>
+          <td>${student.Email}</td>
+          <td>${student["Attendance %"]}</td>
+          <td>${status}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function populateMarkAttendanceTable(students) {
+      const tbody = document.querySelector('#markAttendanceTable tbody');
+      tbody.innerHTML = '';
+
+      students.forEach(student => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${student.Name}</td>
+          <td><input type="checkbox" checked></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Auto Alert
+    document.getElementById("auto-alert-btn").addEventListener("click", function () {
+      const rows = document.querySelectorAll("#monitorTable tbody tr");
+      const lowAttendanceList = [];
+
+      rows.forEach(row => {
+        const cells = row.querySelectorAll("td");
+        const name = cells[0].innerText.trim();
+        const email = cells[2].innerText.trim();
+        const percentage = parseInt(cells[3].innerText.trim());
+
+        if (percentage < 75) {
+          lowAttendanceList.push({ name, email, percentage });
+        }
+      });
+
+      if (lowAttendanceList.length === 0) {
+        alert("✅ No low attendance students to alert.");
+        return;
+      }
+
+      fetch("/send-alerts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(lowAttendanceList)
+      })
+        .then(response => {
+          if (!response.ok) throw new Error("Failed to send alert emails.");
+          return response.text();
+        })
+        .then(msg => {
+          alert("✅ Alert emails sent successfully.");
+        })
+        .catch(err => {
+          alert("⚠️ " + err.message);
+        });
+    });
+
+    // Submit Attendance Form
+    document.getElementById('attendanceForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+
+      const rows = document.querySelectorAll('#markAttendanceTable tbody tr');
+      const attendanceData = [];
+
+      rows.forEach(row => {
+        const name = row.children[0].textContent;
+        const present = row.children[1].querySelector('input').checked;
+        attendanceData.push({ name, present });
+      });
+
+      try {
+        const response = await fetch('/submit-attendance', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ attendance: attendanceData })
+        });
+
+        const result = await response.json();
+        alert(result.message || 'Attendance submitted successfully!');
+      } catch (error) {
+        console.error('❌ Failed to submit attendance:', error);
+        alert('⚠️ Failed to submit attendance.');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Attendance Tracker</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      background-color: #f7f3ff;
+      font-family: 'Segoe UI', sans-serif;
+      text-align: center;
+      padding: 40px;
+    }
+    .dashboard {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      flex-wrap: wrap;
+    }
+    .student-info, .od-apply {
+      background: white;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 0 30px rgba(194, 162, 255, 0.3);
+      max-width: 400px;
+      width: 100%;
+      text-align: left;
+    }
+    h1 {
+      color: #6a0dad;
+      margin-bottom: 30px;
+    }
+    h2 {
+      color: #5a0dbb;
+    }
+    input[type="text"], input[type="file"] {
+      width: 100%;
+      margin-bottom: 15px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      background-color: #c9a6ff;
+      border: none;
+      color: #000;
+      font-weight: bold;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h1>Smart Attendance Tracker</h1>
+
+  <div class="dashboard">
+    <!-- Student Info -->
+    <div class="student-info">
+      <h2>🎓 Student Info</h2>
+      <p><strong>Name:</strong> Priya Sharma</p>
+      <p><strong>Roll No:</strong> 21CS045</p>
+      <p><strong>Department:</strong> CSE</p>
+      <p><strong>Attendance %:</strong> 81%</p>
+    </div>
+
+    <!-- Apply for OD -->
+    <div class="od-apply">
+      <h2>📝 Apply for OD</h2>
+      <form action="/submit-od" method="POST" enctype="multipart/form-data">
+        <input type="text" name="studentID" placeholder="Enter Student ID" required>
+        <input type="text" name="reason" placeholder="e.g. Symposium, Event" required>
+        <input type="file" name="file" accept=".png,.jpg,.jpeg,.pdf" required>
+        <button type="submit">Submit OD</button>
+      </form>
+    </div>
+  </div>
+
+</body>
+</html>
